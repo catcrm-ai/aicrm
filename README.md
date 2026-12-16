@@ -5,7 +5,6 @@
 - **官方网站**：[https://catcrm.net](https://catcrm.net)
 - **免费云端版**：[https://catcrm.cn](https://catcrm.cn)（无需部署，1 分钟注册，免费使用）
 - **使用文档**：[快速上手指南](https://catcrm.net/docs/getting-started) · [本地部署说明](https://catcrm.net/docs/local-deploy)
-- **仓库地址**：[https://gitee.com/catcrm/aicrm](https://gitee.com/catcrm/aicrm)
 
 ---
 
