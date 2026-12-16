@@ -76,7 +76,7 @@ docker run -d --name catcrm --restart unless-stopped \
   -v $HOME/catcrm/redis:/data/redis \
   -v $HOME/catcrm/upload:/app/upload \
   -v $HOME/catcrm/logs:/app/logs \
-  catcrm/catcrm:1.0.0
+  catcrm/catcrm:0.2.0
 ```
 
 查看启动日志：
@@ -90,6 +90,12 @@ docker logs -f catcrm
 ```text
 http://<服务器IP>:8080
 ```
+
+默认管理员账号：
+- **账号**：`13688888888`
+- **密码**：`123456`
+
+> 首次登录后请及时修改默认密码，确保系统安全。
 
 ### 3. 绑定域名与开启 HTTPS（推荐）
 
