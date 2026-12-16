@@ -85,7 +85,7 @@ docker run -d --name catcrm --restart unless-stopped \
 docker logs -f catcrm
 ```
 
-首次启动会自动初始化数据库并建表，容器会等待后端就绪后再开放访问端口（约需 30 秒，期间健康检查显示 `starting`）。就绪后在浏览器访问：
+首次启动会自动初始化数据库并建表，容器会等待后端就绪后再开放访问端口（约需 30 秒）。就绪后在浏览器访问：
 
 ```text
 http://<服务器IP>:8080
