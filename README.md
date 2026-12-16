@@ -136,10 +136,10 @@ docker exec catcrm sh -c 'PGPASSWORD="$DB_PASSWORD" pg_dump -h 127.0.0.1 -U "${D
 业务数据均保存在宿主机目录中，升级时可直接停止并替换容器（保持相同的 `-e` 和 `-v` 参数）：
 
 ```bash
-docker pull catcrm/catcrm:1.1.0
+docker pull catcrm/catcrm:latest
 docker stop -t 30 catcrm   # 等待 PostgreSQL、Redis 完成落盘后再删除
 docker rm catcrm
-# 使用相同的 -e 与 -v 参数重新执行 docker run，将镜像版本改为 1.1.0
+# 使用相同的 -e 与 -v 参数重新执行 docker run，将镜像版本改为最新版
 ```
 
 - **切勿使用 `docker rm -f` 强杀容器**，否则 PostgreSQL 下次启动需要执行崩溃恢复。
