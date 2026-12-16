@@ -69,7 +69,7 @@ mkdir -p $HOME/catcrm/{postgres,redis,upload,logs}
 docker run -d --name catcrm --restart unless-stopped \
   --stop-timeout 30 \
   --log-opt max-size=50m --log-opt max-file=3 \
-  -p 18080:8080 \
+  -p 8080:8080 \
   -e DB_PASSWORD='请替换为强密码' \
   -e REDIS_PASSWORD='请替换为强密码' \
   -v $HOME/catcrm/postgres:/data/postgres \
@@ -88,22 +88,22 @@ docker logs -f catcrm
 首次启动会自动初始化数据库并建表，容器会等待后端就绪后再开放访问端口（约需 30 秒，期间健康检查显示 `starting`）。就绪后在浏览器访问：
 
 ```text
-http://<服务器IP>:18080
+http://<服务器IP>:8080
 ```
 
 ### 3. 绑定域名与开启 HTTPS（推荐）
 
 生产环境建议绑定企业专属域名并开启 HTTPS：
 
-1. 将上方 `docker run` 中的端口映射修改为 `-p 127.0.0.1:18080:8080`，避免 Docker 绕过系统防火墙将明文端口暴露到公网。
-2. 在宿主机前置 Caddy 或 Nginx 反向代理至 `127.0.0.1:18080`。
+1. 将上方 `docker run` 中的端口映射修改为 `-p 127.0.0.1:8080:8080`，避免 Docker 绕过系统防火墙将明文端口暴露到公网。
+2. 在宿主机前置 Caddy 或 Nginx 反向代理至 `127.0.0.1:8080`。
 
 本仓库内置了基于 Caddy 的一键 HTTPS 配置脚本，支持免费自动申请与续签证书、HTTP 自动跳转 HTTPS 及单机多站点并存：
 
 ```bash
 curl -fsSL http://catcrm.net/get/https.sh -o https.sh
 chmod +x https.sh
-sudo ./https.sh --domain www.yourcompany.com --upstream 127.0.0.1:18080
+sudo ./https.sh --domain www.yourcompany.com --upstream 127.0.0.1:8080
 ```
 
 更多参数、多站点配置与卸载方式，请参阅 [开启 HTTPS 指南](https/README.md)。
