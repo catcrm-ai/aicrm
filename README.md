@@ -3,7 +3,7 @@
 专为中小企业打造的客户关系管理（CRM）系统，帮助企业把**线索、客户与公海池、联系人、跟进记录、商机、产品、合同、订单、回款、发票、自定义表单和经营看板**全流程管起来，防止销售离职带走客户、避免撞单内耗，让业绩与现金流一目了然。
 
 - **官方网站**：[https://catcrm.net](https://catcrm.net)
-- **免费云端版**：[https://catcrm.cn](https://catcrm.cn)（无需部署，1 分钟注册即用，免费使用）
+- **免费云端版**：[https://catcrm.cn](https://catcrm.cn)（无需部署，1 分钟注册，免费使用）
 - **使用文档**：[快速上手指南](https://catcrm.net/docs/getting-started) · [本地部署说明](https://catcrm.net/docs/local-deploy)
 - **仓库地址**：[https://gitee.com/catcrm/aicrm](https://gitee.com/catcrm/aicrm)
 
