@@ -51,7 +51,7 @@ sudo ./https.sh --uninstall
 | 参数 / 变量 | 说明 |
 | --- | --- |
 | `--domain <域名>` | 必填。站点域名，多个域名用英文逗号分隔 |
-| `--upstream <地址>` | 必填。后端反代目标 `host:port`（支持 `http://`、`https://` 及 `[IPv6]:port`） |
+| `--upstream <地址>` | 必填。后端反代目标 `host:port`（支持 `http://`、`https://`） |
 | `--list` | 查看当前已配置的所有站点 |
 | `--remove <域名>` | 删除指定域名对应的站点配置 |
 | `--staging` | 使用 Let's Encrypt 测试证书（仅用于调试，正式环境请勿添加） |
