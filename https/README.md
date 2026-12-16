@@ -24,7 +24,7 @@ sudo ./https.sh --domain 你的域名 --upstream 127.0.0.1:8080
 
 ### 常用管理命令
 
-以下示例以已下载 `./https.sh` 为例（也可通过方式一管道传入对应参数）：
+以下示例以已下载 `./https.sh` 为例：
 
 ```bash
 # 同机部署多个站点（互不覆盖）
@@ -40,7 +40,7 @@ sudo ./https.sh --list
 # 删除指定域名站点（不影响其他站点）
 sudo ./https.sh --remove www.example.com
 
-# 彻底卸载（会删除所有站点配置与证书；非交互管道执行需附加 --force）
+# 彻底卸载（会删除所有站点配置与证书）
 sudo ./https.sh --uninstall
 ```
 
@@ -58,9 +58,6 @@ sudo ./https.sh --uninstall
 | `--no-firewall` | 跳过 `firewalld` / `ufw` 自动放行端口 |
 | `--force` | 强制重装/重启、接管非托管 `Caddyfile`，或跳过交互确认 |
 | `--uninstall` | 停止服务并彻底移除 Caddy、配置、证书及系统用户 |
-| `CADDY_DOWNLOAD_URL` | 可选环境变量，指定自定义 Caddy 二进制或 `.tar.gz` 下载镜像地址 |
-| `CADDY_SHA256` | 可选环境变量，校验自定义下载文件的 SHA256 值 |
-| `WAIT_TIMEOUT` | 可选环境变量，证书就绪等待超时秒数（默认 `90`） |
 
 ### 日常检查与求助命令
 
