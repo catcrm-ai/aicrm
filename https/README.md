@@ -15,7 +15,7 @@
 将 `你的域名` 和 `127.0.0.1:8080` 替换为实际域名与后端服务地址
 
 ```bash
-curl -fsSL http://catcrm.net/get/https.sh -o https.sh
+curl -fsSL https://catcrm.net/get/https.sh -o https.sh
 chmod +x https.sh
 sudo ./https.sh --domain 你的域名 --upstream 127.0.0.1:8080
 ```
