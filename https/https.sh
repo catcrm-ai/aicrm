@@ -3,9 +3,8 @@
 # 用法：sudo ./https.sh --domain example.com --upstream 127.0.0.1:8080
 #
 # 安装策略（兼顾国内镜像速度与跨发行版一致性）：
-#   1. 已存在可用 caddy 时直接复用（--force 时重装）
-#   2. 若设置 CADDY_DOWNLOAD_URL（推荐国内自建 OSS/COS 镜像），直接下载二进制或 .tar.gz
-#   3. 否则优先尝试系统仓库（国内已配镜像时秒装）→ 降级官方静态二进制
+#   1. 已存在可用 caddy 时直接复用
+#   2. 优先尝试系统仓库（国内已配镜像时秒装）→ 降级官方静态二进制
 #
 # 退出码：0 成功 | 1 参数错误 | 2 环境不支持 | 3 安装失败 | 4 配置校验失败 | 5 启动或证书未就绪 | 6 端口冲突
 
@@ -40,12 +39,10 @@ readonly UPSTREAM_V6_RE='^\[([0-9A-Fa-f:.]+)\]:([0-9]{1,5})$'
 readonly UPSTREAM_HOST_RE='^([A-Za-z0-9._-]+):([0-9]{1,5})$'
 
 WAIT_TIMEOUT="${WAIT_TIMEOUT:-90}"
-CADDY_DOWNLOAD_URL="${CADDY_DOWNLOAD_URL:-}"
-CADDY_SHA256="${CADDY_SHA256:-}"
 
 RAW_DOMAINS=() DOMAINS=()
 DOMAINS_TEXT="" OPT_UPSTREAM="" OPT_REMOVE="" SITE_FILE="" TMP_DIR="" CADDY_BIN=""
-OPT_STAGING=0 OPT_NO_FIREWALL=0 OPT_FORCE=0 OPT_LIST=0 OPT_UNINSTALL=0
+OPT_STAGING=0 OPT_NO_FIREWALL=0 OPT_LIST=0 OPT_UNINSTALL=0
 UPSTREAM_INSECURE=0 DNS_ALL_READY=1 CONFIG_CHANGED=0 UNIT_CHANGED=0 BINARY_UPDATED=0
 OS_NAME="未知发行版" PKG_MGR="none"
 
@@ -66,13 +63,11 @@ die()  { local code="$1"; shift; printf '%s[%s]%s %s\n' "${C_ERR}" "${SCRIPT_NAM
 
 cleanup() { if [ -n "${TMP_DIR}" ] && [ -d "${TMP_DIR}" ]; then rm -rf "${TMP_DIR}"; fi; }
 to_lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
-file_magic_hex() { head -c "$2" "$1" 2>/dev/null | od -An -tx1 | tr -d ' \n'; }
-is_elf() { [ "$(file_magic_hex "$1" 4)" = "7f454c46" ]; }
+is_elf() { [ "$(head -c 4 "$1" 2>/dev/null | od -An -tx1 | tr -d ' \n')" = "7f454c46" ]; }
 
 confirm() {
     local prompt="$1" reply=""
-    if [ "${OPT_FORCE}" = "1" ]; then return 0; fi
-    [ -t 0 ] || die "${EXIT_USAGE}" "非交互环境下执行危险操作需附加 --force 确认"
+    [ -t 0 ] || die "${EXIT_USAGE}" "当前为非交互环境，请在交互式终端中执行并确认"
     printf '%s [y/N] ' "${prompt}" >&2
     read -r reply || true
     case "${reply}" in [yY]|[yY][eE][sS]) return 0 ;; *) log "已取消操作"; exit 0 ;; esac
@@ -137,13 +132,10 @@ usage() {
   --remove <域名>        删除指定域名对应的站点配置（不影响其他站点）
   --staging              使用 Let's Encrypt 测试 CA（仅当前站点，调试用，浏览器不信任）
   --no-firewall          跳过 firewalld / ufw 端口放行
-  --force                强制重装/重启、接管非托管 Caddyfile，或跳过卸载/多域名删除确认
   --uninstall            彻底卸载：停止服务并移除程序、配置、证书与 caddy 用户
   -h, --help             显示本帮助信息
 
-可选环境变量（国内镜像/内网推荐）:
-  CADDY_DOWNLOAD_URL     自定义 Caddy 二进制或 .tar.gz 下载地址（如国内 OSS/COS 镜像）
-  CADDY_SHA256           校验自定义下载文件的 SHA256
+可选环境变量:
   WAIT_TIMEOUT           证书就绪等待超时秒数（默认 90）
 EOF
 }
@@ -171,7 +163,6 @@ parse_args() {
             --remove=*)    require_opt_val "--remove" "${1#*=}"; OPT_REMOVE="${1#*=}"; shift ;;
             --staging)     OPT_STAGING=1; shift ;;
             --no-firewall) OPT_NO_FIREWALL=1; shift ;;
-            --force)       OPT_FORCE=1; shift ;;
             --list)        OPT_LIST=1; shift ;;
             --uninstall)   OPT_UNINSTALL=1; shift ;;
             -h|--help)     usage; exit 0 ;;
@@ -383,7 +374,7 @@ check_dns() {
 }
 
 ###############################################################################
-# 5. Caddy 安装（系统仓库优先 → 自定义镜像/官方静态二进制兜底）
+# 5. Caddy 安装（系统仓库优先 → 官方静态二进制兜底）
 ###############################################################################
 
 find_working_caddy() {
@@ -421,53 +412,29 @@ install_pkg_system() {
 }
 
 install_binary() {
-    local machine arch="" url dl_file="${TMP_DIR}/caddy-dl" bin_file actual_sha
+    local machine arch="" url dl_file="${TMP_DIR}/caddy-dl"
     ensure_curl
-    if [ -n "${CADDY_DOWNLOAD_URL}" ]; then
-        url="${CADDY_DOWNLOAD_URL}"
-        log "从自定义地址下载 Caddy：${url}"
-    else
-        machine="$(uname -m)"
-        case "${machine}" in
-            x86_64|amd64)   arch="amd64" ;;
-            aarch64|arm64)  arch="arm64" ;;
-            armv7l|armv7)   arch="armv7" ;;
-            armv6l|armv6)   arch="armv6" ;;
-            armv5l|armv5)   arch="armv5" ;;
-            ppc64le|s390x|riscv64) arch="${machine}" ;;
-            loongarch64|loong64|sw_64|mips64|mips64el)
-                die "${EXIT_INSTALL}" "${machine} 架构暂无官方预编译包且系统源未收录，请自行编译放到 ${LOCAL_BIN} 或设置 CADDY_DOWNLOAD_URL" ;;
-            *) die "${EXIT_INSTALL}" "不支持的 CPU 架构：${machine}" ;;
-        esac
-        url="${DOWNLOAD_API}?os=linux&arch=${arch}"
-        log "下载官方静态二进制 caddy_linux_${arch}"
-    fi
+    machine="$(uname -m)"
+    case "${machine}" in
+        x86_64|amd64)   arch="amd64" ;;
+        aarch64|arm64)  arch="arm64" ;;
+        armv7l|armv7)   arch="armv7" ;;
+        armv6l|armv6)   arch="armv6" ;;
+        armv5l|armv5)   arch="armv5" ;;
+        ppc64le|s390x|riscv64) arch="${machine}" ;;
+        loongarch64|loong64|sw_64|mips64|mips64el)
+            die "${EXIT_INSTALL}" "${machine} 架构暂无官方预编译包且系统源未收录，请自行编译放到 ${LOCAL_BIN}" ;;
+        *) die "${EXIT_INSTALL}" "不支持的 CPU 架构：${machine}" ;;
+    esac
+    url="${DOWNLOAD_API}?os=linux&arch=${arch}"
+    log "下载官方静态二进制 caddy_linux_${arch}"
 
     curl_download "${url}" "${dl_file}" 300 || return 1
-
-    if [ -n "${CADDY_SHA256}" ]; then
-        command -v sha256sum >/dev/null 2>&1 || die "${EXIT_INSTALL}" "已指定 CADDY_SHA256 但系统缺少 sha256sum"
-        actual_sha="$(sha256sum "${dl_file}" | awk '{print $1}')"
-        [ "$(to_lower "${actual_sha}")" = "$(to_lower "${CADDY_SHA256}")" ] \
-            || die "${EXIT_INSTALL}" "下载文件 SHA256 校验失败（实际：${actual_sha}）"
-    fi
-
-    # 兼容直接提供二进制或 .tar.gz 压缩包
-    if [ "$(file_magic_hex "${dl_file}" 2)" = "1f8b" ]; then
-        local extract_dir="${TMP_DIR}/extract"
-        rm -rf "${extract_dir}" && mkdir -p "${extract_dir}"
-        tar -xzf "${dl_file}" -C "${extract_dir}" || { warn "解压 Caddy 压缩包失败"; return 1; }
-        bin_file="$(find "${extract_dir}" -type f -name caddy | awk 'NR==1{print; exit}')"
-        [ -n "${bin_file}" ] || { warn "压缩包内未找到 caddy 可执行文件"; return 1; }
-    else
-        bin_file="${dl_file}"
-    fi
-
-    is_elf "${bin_file}" || { warn "下载文件不是合法的 ELF 可执行文件，可能被网关或防火墙拦截"; return 1; }
+    is_elf "${dl_file}" || { warn "下载文件不是合法的 ELF 可执行文件，可能被网关或防火墙拦截"; return 1; }
 
     install -d -m 0755 "$(dirname "${LOCAL_BIN}")" || return 1
-    if [ ! -f "${LOCAL_BIN}" ] || ! cmp -s "${bin_file}" "${LOCAL_BIN}"; then
-        install -m 0755 "${bin_file}" "${LOCAL_BIN}.new.$$" || return 1
+    if [ ! -f "${LOCAL_BIN}" ] || ! cmp -s "${dl_file}" "${LOCAL_BIN}"; then
+        install -m 0755 "${dl_file}" "${LOCAL_BIN}.new.$$" || return 1
         mv -f "${LOCAL_BIN}.new.$$" "${LOCAL_BIN}" || { rm -f "${LOCAL_BIN}.new.$$"; return 1; }
         BINARY_UPDATED=1
     fi
@@ -479,16 +446,12 @@ install_binary() {
 }
 
 install_caddy() {
-    if [ "${OPT_FORCE}" = "0" ] && [ -z "${CADDY_DOWNLOAD_URL}" ] && CADDY_BIN="$(find_working_caddy)"; then
+    if CADDY_BIN="$(find_working_caddy)"; then
         ok "检测到可用 Caddy（$("${CADDY_BIN}" version)），跳过安装"; return 0
-    fi
-    if [ -n "${CADDY_DOWNLOAD_URL}" ]; then
-        install_binary && return 0
-        die "${EXIT_INSTALL}" "从 CADDY_DOWNLOAD_URL 安装 Caddy 失败，请检查下载地址与网络连通性"
     fi
     if [ "${PKG_MGR}" != "none" ] && install_pkg_system; then return 0; fi
     if install_binary; then return 0; fi
-    die "${EXIT_INSTALL}" "Caddy 安装失败：系统仓库与官方下载均不可达。可在有网机器下载二进制放到 ${LOCAL_BIN}，或通过 CADDY_DOWNLOAD_URL 指定国内镜像地址后重试"
+    die "${EXIT_INSTALL}" "Caddy 安装失败：系统仓库与官方下载均不可达，可在有网机器下载二进制放到 ${LOCAL_BIN} 后重试"
 }
 
 ###############################################################################
@@ -594,10 +557,8 @@ apply_caddyfile() {
     local site_changed=0 main_changed=0
 
     if [ -f "${CADDYFILE}" ] && ! is_managed_file "${CADDYFILE}" && ! is_default_pkg_caddyfile "${CADDYFILE}"; then
-        if [ "${OPT_FORCE}" != "1" ]; then
-            die "${EXIT_CONFIG}" "检测到非本脚本管理的 ${CADDYFILE}，直接覆盖会导致原有站点下线；如确认替换请附加 --force（原文件会备份为 .orig）"
-        fi
-        warn "已指定 --force，将备份并接管原有 ${CADDYFILE}"
+        warn "检测到非本脚本管理的 ${CADDYFILE}，直接覆盖可能导致原有站点下线（原文件会备份至 ${BACKUP_DIR}/Caddyfile.orig）"
+        confirm "确认备份并接管原有 ${CADDYFILE}？"
     fi
 
     check_site_conflicts
@@ -733,7 +694,7 @@ start_or_reload_service() {
     if ! systemctl is-active --quiet caddy; then
         systemctl restart caddy || die "${EXIT_SERVICE}" "Caddy 启动失败，请排查：journalctl -u caddy -n 50"
         ok "Caddy 服务已启动"
-    elif [ "${UNIT_CHANGED}" = "1" ] || [ "${BINARY_UPDATED}" = "1" ] || [ "${OPT_FORCE}" = "1" ]; then
+    elif [ "${UNIT_CHANGED}" = "1" ] || [ "${BINARY_UPDATED}" = "1" ]; then
         systemctl restart caddy || die "${EXIT_SERVICE}" "Caddy 重启失败，请排查：journalctl -u caddy -n 50"
         ok "Caddy 服务已重启"
     elif [ "${CONFIG_CHANGED}" = "1" ]; then
