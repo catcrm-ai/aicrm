@@ -56,7 +56,6 @@ sudo ./https.sh --uninstall
 | `--remove <域名>` | 删除指定域名对应的站点配置 |
 | `--staging` | 使用 Let's Encrypt 测试证书（仅用于调试，正式环境请勿添加） |
 | `--no-firewall` | 跳过 `firewalld` / `ufw` 自动放行端口 |
-| `--force` | 强制重装/重启、接管非托管 `Caddyfile`，或跳过交互确认 |
 | `--uninstall` | 停止服务并彻底移除 Caddy、配置、证书及系统用户 |
 
 ### 日常检查与求助命令
