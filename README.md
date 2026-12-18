@@ -60,7 +60,7 @@
 
 ### 2. 启动容器
 
-数据默认统一存放在宿主机的 `~/catcrm` 目录下（如需存放在其他位置，修改 `-v` 左侧路径即可）。请先创建目录，避免 Docker 以 `root` 自动创建导致权限问题：
+数据默认统一存放在宿主机的 `~/catcrm` 目录下（如需存放在其他位置，修改 `-v` 左侧路径即可）。
 
 ```bash
 mkdir -p $HOME/catcrm/{postgres,redis,upload,logs}
