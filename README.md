@@ -75,7 +75,7 @@ docker run -d --name catcrm --restart unless-stopped \
   -v $HOME/catcrm/redis:/data/redis \
   -v $HOME/catcrm/upload:/app/upload \
   -v $HOME/catcrm/logs:/app/logs \
-  catcrm/catcrm:0.2.0
+  catcrm/catcrm:1.0.0
 ```
 
 查看启动日志：
