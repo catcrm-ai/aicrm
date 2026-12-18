@@ -106,7 +106,7 @@ http://<服务器IP>:8080
 本仓库内置了基于 Caddy 的一键 HTTPS 配置脚本，支持免费自动申请与续签证书、HTTP 自动跳转 HTTPS 及单机多站点并存：
 
 ```bash
-curl -fsSL http://catcrm.net/get/https.sh -o https.sh
+curl -fsSL https://catcrm.net/get/https.sh -o https.sh
 chmod +x https.sh
 sudo ./https.sh --domain www.yourcompany.com --upstream 127.0.0.1:8080
 ```
