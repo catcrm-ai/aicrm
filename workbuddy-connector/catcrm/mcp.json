@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "catcrm": {
+      "type": "streamableHttp",
+      "url": "https://catcrm.cn/api/mcp",
+      "timeout": 30000
+    }
+  }
+}
