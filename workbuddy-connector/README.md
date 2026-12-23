@@ -38,6 +38,6 @@ workbuddy-connector/
 1. 编辑 `catcrm/` 下对应文件，并在 `catcrm/connector-meta.json`（及 `SKILL.md`）中递增 `version`。
 2. 重新执行打包脚本：
    ```bash
-   ./docs/workbuddy-connector/build-zip.sh
+   ./workbuddy-connector/build-zip.sh
    ```
-   > 如平台要求 zip 包内保留外层 `catcrm/` 顶层目录，可执行 `./docs/workbuddy-connector/build-zip.sh --with-root-dir`。
+   > 如平台要求 zip 包内保留外层 `catcrm/` 顶层目录，可执行 `./workbuddy-connector/build-zip.sh --with-root-dir`。
