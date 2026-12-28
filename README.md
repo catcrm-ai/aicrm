@@ -98,7 +98,7 @@
 数据默认统一存放在宿主机的 `~/catcrm` 目录下（如需存放在其他位置，修改 `-v` 左侧路径即可）。
 
 ```bash
-mkdir -p $HOME/catcrm/{postgres,redis,upload,logs}
+mkdir -p $HOME/catcrm/{postgres,redis,upload,logs,backups}
 
 docker run -d --name catcrm --restart unless-stopped \
   --stop-timeout 30 \
@@ -110,6 +110,7 @@ docker run -d --name catcrm --restart unless-stopped \
   -v $HOME/catcrm/redis:/data/redis \
   -v $HOME/catcrm/upload:/app/upload \
   -v $HOME/catcrm/logs:/app/logs \
+  -v $HOME/catcrm/backups:/app/backups \
   catcrm/catcrm:1.1.0
 ```
 
@@ -160,12 +161,32 @@ sudo ./https.sh --domain www.yourcompany.com --upstream 127.0.0.1:8080
 | `~/catcrm/redis` | `/data/redis` | Redis AOF / RDB 持久化缓存 |
 | `~/catcrm/upload` | `/app/upload` | 本地文件存储（合同扫描件、客户图片、附件等） |
 | `~/catcrm/logs` | `/app/logs` | 应用运行日志 |
+| `~/catcrm/backups` | `/app/backups` | 数据库自动/手动备份文件（`.dump`），开启后台定时备份前必须挂载 |
 
 > 系统默认采用本地文件存储（路径指向容器工作目录 `/app/upload`），所有上传的图片与附件均持久化保存在宿主机的 `~/catcrm/upload` 目录中。
 
-### 数据备份
+### 数据备份与恢复
 
-建议定期备份数据库与附件目录（`~/catcrm/upload`）。导出 PostgreSQL 数据库 SQL 备份：
+系统内置数据库自动备份、失败邮件告警与在线恢复能力（挂载 `-v $HOME/catcrm/backups:/app/backups` 后可用；未挂载时将禁止开启定时自动备份，防止撑满容器可写层）。
+
+- **后台管理（推荐）**：
+  - 在 **「系统管理 → 数据备份」** 中可开启定时自动备份（支持按天或按周执行、自定义保留份数，仅自动清理超出的旧定时备份，不删除手动备份和恢复前快照）。
+  - 在线恢复；恢复前系统会自动创建一份「恢复前快照」便于误操作回退，恢复期间服务会短暂重启（约 10–30 秒）并清空登录缓存，完成后需重新登录。
+- **命令行恢复（系统异常或跨机迁移）**：
+  镜像内置 `catcrm-restore` 工具，执行恢复时同样会自动创建保护快照并完成原地恢复与服务重启：
+
+```bash
+# 查看备份目录中已有的 .dump 备份文件
+docker exec catcrm catcrm-restore --list
+
+# 恢复备份目录中的指定文件
+docker exec catcrm catcrm-restore m26122401_v6.dump
+
+# 从宿主机导入外部 .dump 文件直接恢复
+docker exec -i catcrm catcrm-restore - < /path/to/catcrm.dump
+```
+
+如需临时导出纯 SQL 文本备份，也可执行：
 
 ```bash
 docker exec catcrm sh -c 'PGPASSWORD="$DB_PASSWORD" pg_dump -h 127.0.0.1 -U "${DB_USER:-catcrm}" "${DB_NAME:-catcrm}"' > catcrm_$(date +%Y%m%d).sql
