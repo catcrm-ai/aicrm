@@ -111,7 +111,7 @@ docker run -d --name catcrm --restart unless-stopped \
   -v $HOME/catcrm/upload:/app/upload \
   -v $HOME/catcrm/logs:/app/logs \
   -v $HOME/catcrm/backups:/app/backups \
-  catcrm/catcrm:1.1.0
+  catcrm/catcrm:1.2.0
 ```
 
 查看启动日志：
